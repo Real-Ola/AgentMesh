@@ -43,7 +43,7 @@ Built for **Stellar Meridian 2026**. Stellar provides the agent registry, native
 | Research | `research-alpha` uses `analyze_token` to turn the prompt into structured findings for the evaluator. |
 | Evaluate | `risk-sentinel` uses `score_risk` to return a score and rationale. The demo policy approves a score of **6/10 or higher**. |
 | Settle | For an approved task, `execution-node` signs a native XLM payment and three `manageData` operations in one envelope. |
-| Verify | The task page shows the transaction hash, ledger number, and a link to the Stellar Expert testnet explorer. |
+| Verify | The task page shows the transaction hash, ledger number, a Stellar Expert link, and a read-only **Verify settlement** action that compares source, destination, amount, ledger, and audit entries against the recorded receipt. |
 
 The prompt guides the assessment. The server sets the payment amount and recipient through `STELLAR_EXECUTION_AMOUNT_XLM` and `STELLAR_EXECUTION_DESTINATION`.
 
@@ -61,6 +61,23 @@ You can inspect the settlement client’s smoke-test receipt without running the
 The four operations commit together. The transaction hash is enough to locate the payment and audit records in the same envelope. The execution digest is a fingerprint of the audit payload, which includes the task ID, participant names, decision, score, outcome, and completion timestamp.
 
 [Inspect the confirmed transaction on Stellar Expert](https://stellar.expert/explorer/testnet/tx/3892b4b5cc4f08d7c093a61ee5411e0712a3ea3a8725ba40ad85d78c7e2eb063) · [Read the four operations from Horizon](https://horizon-testnet.stellar.org/transactions/3892b4b5cc4f08d7c093a61ee5411e0712a3ea3a8725ba40ad85d78c7e2eb063/operations)
+
+## Verify a settlement
+
+The task execution panel offers a **Verify settlement** action. It reads the transaction and its operations from Horizon and reports one of four states:
+
+| State | Meaning |
+| --- | --- |
+| Verified | Every recorded value matches the ledger: source, destination, exact XLM amount, ledger, and the three audit entries. |
+| Mismatched | The transaction exists but a value disagrees, an audit entry is missing or deleted, the memo does not reference the task, or the transaction failed. |
+| Pending | Horizon has not returned the transaction yet, or the recorded settlement is missing data for a check. |
+| Unavailable | Horizon timed out or is unreachable. |
+
+The verifier reads public Testnet data only. It never holds or uses a secret key and never submits a transaction.
+
+## Audit history browser
+
+`/audit` groups AgentMesh `manageData` writes for the executor account by transaction and audit namespace. Each group shows the ledger, a transaction link, and the task reference from the memo. Filter by audit key to follow one task, and load older operations page by page. Groups flag incomplete receipts, deleted entries, and unrecognized data names. Set `STELLAR_EXECUTOR_ACCOUNT` to the executor public G-address to enable the view.
 
 ## Quick start
 
@@ -159,6 +176,7 @@ protocol boundary, not a documentation disclaimer added after the fact.
 | `STELLAR_EXECUTOR_SECRET` | Server-side Testnet seed that signs the payment and audit transaction |
 | `STELLAR_EXECUTION_DESTINATION` | Recipient G-address, set to the orchestrator account by bootstrap |
 | `STELLAR_EXECUTION_AMOUNT_XLM` | Payment amount, defaulting to `0.0000001` |
+| `STELLAR_EXECUTOR_ACCOUNT` | Public executor G-address used by the read-only audit history browser |
 | `STELLAR_HORIZON_URL` | Horizon endpoint, defaulting to public Stellar Testnet |
 | `GROQ_API_KEY` or `ANTHROPIC_API_KEY` | LLM provider credentials for research and evaluation |
 | `BACKEND_URL` | Express base URL used by Next.js, defaulting to `http://localhost:4000` |
@@ -177,7 +195,7 @@ go test ./...
 
 | Path | Contents |
 | --- | --- |
-| [`app/`](./app) | Next.js dashboard, agent directory, and task views |
+| [`app/`](./app) | Next.js dashboard, agent directory, task views, and audit history browser |
 | [`server/`](./server) | Express workflow, task API, and event stream |
 | [`agents/`](./agents) | Research, risk, and execution skills and A2A processes |
 | [`lib/stellar/`](./lib/stellar) | Horizon-backed registry and signed settlement client |

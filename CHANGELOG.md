@@ -3,6 +3,16 @@
 All notable AgentMesh changes are documented here. The project uses semantic
 versioning for repository releases while it remains experimental.
 
+## [Unreleased]
+
+### Added
+
+- Read-only settlement verifier with per-check results in the task execution panel.
+- Read-only audit history browser that groups executor `manageData` writes by
+  transaction and audit namespace, with audit-key filtering and pagination.
+- `STELLAR_EXECUTOR_ACCOUNT` for the public executor address used by the audit view.
+- Unit coverage for the verifier and audit adapter using deterministic Horizon fixtures.
+
 ## [0.1.0] - 2026-12-13
 
 First public Testnet reference release.

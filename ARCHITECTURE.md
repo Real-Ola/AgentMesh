@@ -41,6 +41,23 @@ The memo is `agentmesh:<task-id>`. The audit payload hashes the task ID, partici
 
 Because payment and audit operations share one envelope, Stellar&apos;s transaction atomicity guarantees that either all operations commit or none do.
 
+## Read-only verification and audit history
+
+Two read-only views consume the same ledger evidence without touching a signing key:
+
+- `lib/stellar/verify.ts` compares a recorded settlement (transaction hash, source,
+  destination, amount, ledger, audit key) with Horizon transaction and operation data.
+  It returns `verified`, `mismatched`, `pending`, or `unavailable`, plus a per-check
+  result, and it only issues GET requests. Paginated operation fixtures keep the check
+  deterministic when a transaction has many operations.
+- `lib/stellar/audit-history.ts` pages through account operations, keeps a transaction
+  whole when its writes straddle a page boundary, and groups AgentMesh `manageData`
+  writes by transaction and audit namespace. Missing receipts, deleted entries, and
+  unrecognized data names are reported per group instead of being dropped.
+
+Both views use public account information only. A Horizon timeout surfaces as a
+temporarily unavailable state rather than an empty result.
+
 ## Security boundaries
 
 - Secret seeds are server-side only and excluded by `.gitignore`.
