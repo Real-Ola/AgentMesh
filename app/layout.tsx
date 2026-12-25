@@ -55,6 +55,7 @@ function SiteHeader() {
         <nav className="flex items-center gap-1 text-sm text-foreground-muted">
           <NavLink href="/dashboard">Dashboard</NavLink>
           <NavLink href="/agents">Agents</NavLink>
+          <NavLink href="/monitoring">Monitoring</NavLink>
           <NavLink href="/tasks">Tasks</NavLink>
           <NavLink href="/audit">Audit</NavLink>
         </nav>

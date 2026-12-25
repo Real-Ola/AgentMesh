@@ -67,6 +67,16 @@ temporarily unavailable state rather than an empty result.
 - Horizon provides sequence numbers and fee data immediately before signing.
 - Mainnet is intentionally unsupported by the current client.
 
+## Task views across browser tabs
+
+Each task has a `revision` that the Express service increases with every event. When a tab creates a task or sees a new revision, it posts the task ID and revision on a same-origin `BroadcastChannel`. Other visible tabs then fetch that task from the API and ignore any response older than what they already show. Prompts, model output, and credentials are never posted.
+
+Notifications only make updates faster. Visible tabs keep polling, so the views still converge if `BroadcastChannel` is unavailable or a message is lost. Hidden tabs stop polling, ignore notifications, and refresh when they become visible. A failed refresh leaves the current view in place.
+
+## Event stream backpressure
+
+`GET /stream/:taskId` writes to a client only while its socket accepts data. When `write()` reports backpressure, frames wait in a per-client queue until `drain`. A client with more than 100 queued live events is disconnected; no event is skipped within a connection, and the browser reconnects and receives the task history again. History replay honors the same backpressure and does not count against the limit. `GET /health` reports `streams`: active clients and tasks, queued and dropped frames, and overflow and error disconnects.
+
 ## Failure behavior
 
 - Missing agent accounts stop discovery with a visible event.
@@ -74,6 +84,7 @@ temporarily unavailable state rather than an empty result.
 - Missing or invalid signing configuration fails before submission.
 - Horizon rejection produces an `execution.failed` event.
 - A rejected risk decision completes without a payment transaction.
+- A repeated `POST /tasks` with the same `Idempotency-Key` and payload returns the original task; a changed payload returns `409`. Neither starts a pipeline. Keys are held in memory and clear on restart. See [Idempotent task submission](./README.md#idempotent-task-submission).
 
 ## Deployment
 
@@ -81,6 +92,6 @@ Vercel hosts the Next.js UI and proxies task requests and live events to the Exp
 
 Render needs `STELLAR_AGENT_ACCOUNTS`, `STELLAR_EXECUTOR_SECRET`, `STELLAR_EXECUTION_DESTINATION`, and either `GROQ_API_KEY` or `ANTHROPIC_API_KEY`. Keep the executor seed and LLM key in Render's environment settings. The [Render Blueprint](./render.yaml) installs the dependencies needed by `pnpm server:start` and checks `/health`.
 
-Check `/health` directly on Render before testing the dashboard. A healthy response is HTTP 200 with `"ok": true`. If Render returns `Service Suspended`, check the service's status and suspension reason in the [Render Dashboard](https://dashboard.render.com/).
+Check `/health` directly on Render before testing the dashboard. A healthy response is HTTP 200 with `"ok": true`, which only shows that the process is running. Then check `/ready`: HTTP 200 means every required dependency is usable, and HTTP 503 lists each failed check with an action. Keep Render's `healthCheckPath` on `/health`; pointing it at `/ready` would let a Horizon outage restart or block a working service. If Render returns `Service Suspended`, check the service's status and suspension reason in the [Render Dashboard](https://dashboard.render.com/).
 
 Built for **Stellar Meridian 2026**.

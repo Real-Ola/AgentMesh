@@ -200,14 +200,17 @@ function buildChecks(
   const payments = operations.filter(
     (operation) =>
       operation.type === "payment" &&
-      (operation.assetType === "native" || operation.assetType === null)
+      operation.assetType === "native" &&
+      operation.transactionHash === record.txHash &&
+      operation.sourceAccount === transaction.sourceAccount &&
+      operation.from === transaction.sourceAccount
   );
 
   return [
     {
       id: "transaction",
       label: "Transaction found",
-      state: "pass",
+      state: transaction.hash === record.txHash ? "pass" : "fail",
       actual: transaction.hash,
     },
     {
@@ -379,7 +382,8 @@ function auditChecks(
   return AUDIT_ENTRIES.map(({ namespace, label }) => {
     const dataName = `${record.auditKey}.${namespace}`;
     const operation = operations.find(
-      (entry) => entry.type === "manage_data" && entry.name === dataName
+      (entry) => entry.type === "manage_data" && entry.name === dataName &&
+        entry.sourceAccount === record.sourceAccount && entry.transactionHash === record.txHash
     );
 
     if (!operation) {

@@ -17,6 +17,9 @@ export async function GET(
 ) {
   const { id } = await context.params;
 
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) {
+    return NextResponse.json({ error: "invalid_task_id" }, { status: 400 });
+  }
   let record: TaskRecord;
   try {
     const response = await fetch(`${BACKEND_URL}/tasks/${id}`, { cache: "no-store" });

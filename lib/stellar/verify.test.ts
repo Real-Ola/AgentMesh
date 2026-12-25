@@ -318,3 +318,10 @@ function check(
   assert.ok(found, `expected a ${id} check`);
   return found;
 }
+
+test("another operation source cannot satisfy an executor receipt", async () => {
+  const pages = completePages();
+  pages[0][0] = operation({ from: OTHER, sourceAccount: OTHER });
+  const result = await verifySettlement(settlement(), fixtureSource({ pages }));
+  assert.equal(result.status, "mismatched");
+});
